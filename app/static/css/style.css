@@ -1,0 +1,145 @@
+/* =========================================================
+   MMM Bracket Scorer 2026 — Dark Theme Styles
+   ========================================================= */
+
+/* --- Pick row highlight states --- */
+.pick-correct {
+  background: rgba(25, 135, 84, 0.2);
+  border-left: 3px solid #198754;
+}
+
+.pick-wrong {
+  background: rgba(220, 53, 69, 0.2);
+  border-left: 3px solid #dc3545;
+}
+
+.pick-pending {
+  opacity: 0.75;
+  border-left: 3px solid #6c757d;
+}
+
+.pick-none {
+  background: rgba(255, 193, 7, 0.08);
+  border-left: 3px solid #ffc107;
+}
+
+.pick-uncertain {
+  background: rgba(253, 126, 20, 0.15);
+  border-left: 3px solid #fd7e14;
+}
+
+/* Badge-like pick indicators in legend */
+.badge-pick {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 0.78rem;
+}
+
+.badge-pick.pick-correct   { color: #198754; }
+.badge-pick.pick-wrong     { color: #dc3545; }
+.badge-pick.pick-pending   { color: #adb5bd; }
+.badge-pick.pick-none      { color: #ffc107; }
+.badge-pick.pick-uncertain { color: #fd7e14; }
+
+/* --- Rank colors --- */
+.rank-1 { color: gold; }
+.rank-2 { color: silver; }
+.rank-3 { color: #cd7f32; }
+
+/* --- Division color coding on nav tabs --- */
+/* Library Legends = blue */
+.division-tab-library-legends.active,
+.division-tab-library-legends:hover {
+  color: #6ea8fe !important;
+  border-bottom-color: #6ea8fe !important;
+}
+
+/* That's So Metal = red */
+.division-tab-thats-so-metal.active,
+.division-tab-thats-so-metal:hover {
+  color: #ea868f !important;
+  border-bottom-color: #ea868f !important;
+}
+
+/* Money Mammals = green */
+.division-tab-money-mammals.active,
+.division-tab-money-mammals:hover {
+  color: #75b798 !important;
+  border-bottom-color: #75b798 !important;
+}
+
+/* Extinction Is Forever = purple */
+.division-tab-extinction-is-forever.active,
+.division-tab-extinction-is-forever:hover {
+  color: #c29ffa !important;
+  border-bottom-color: #c29ffa !important;
+}
+
+/* Cross = gold */
+.division-tab-cross.active,
+.division-tab-cross:hover {
+  color: gold !important;
+  border-bottom-color: gold !important;
+}
+
+/* --- General table tweaks --- */
+.table th {
+  white-space: nowrap;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* --- Progress bar on leaderboard --- */
+.progress {
+  background-color: #343a40;
+}
+
+/* --- Accordion dark override --- */
+.accordion-button:not(.collapsed) {
+  background-color: #1a1d20;
+  color: #e9ecef;
+  box-shadow: none;
+}
+
+.accordion-button::after {
+  filter: invert(1);
+}
+
+.accordion-item {
+  border-color: #495057;
+}
+
+/* --- Navbar active underline --- */
+.nav-link.active {
+  font-weight: 600;
+}
+
+/* --- Smooth tab transitions --- */
+.tab-pane {
+  animation: fadeIn 0.15s ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Select dark mode fix --- */
+select.form-select option {
+  background-color: #212529;
+  color: #e9ecef;
+}
+
+/* --- Card tweaks --- */
+.card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* --- Print / PDF styles --- */
+@media print {
+  .navbar, footer, .btn, .nav-tabs, .modal { display: none !important; }
+  .tab-pane { display: block !important; opacity: 1 !important; }
+  .pick-correct { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pick-wrong   { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

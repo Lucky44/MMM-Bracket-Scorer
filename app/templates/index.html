@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Leaderboard — MMM 2026{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+  <div class="col">
+    <h1 class="display-5 fw-bold text-warning mb-0">
+      <i class="bi bi-paw-fill me-2"></i>2026 MMM Bracket Scorer
+    </h1>
+    <p class="text-muted mt-1">March Mammal Madness 2026 — Community Bracket Competition</p>
+  </div>
+</div>
+
+{# Tournament progress #}
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="fw-semibold">
+        <i class="bi bi-graph-up-arrow me-1 text-info"></i>Tournament Progress
+      </span>
+      <span class="text-muted small">
+        {{ decided_matchups }} / {{ total_matchups }} results entered
+      </span>
+    </div>
+    <div class="progress" style="height: 22px;">
+      <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
+           role="progressbar"
+           style="width: {{ progress_pct }}%;"
+           aria-valuenow="{{ progress_pct }}"
+           aria-valuemin="0" aria-valuemax="100">
+        {{ progress_pct }}%
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Leaderboard table #}
+{% if scores %}
+<div class="card bg-dark border-secondary">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="fw-bold"><i class="bi bi-list-ol me-2 text-warning"></i>Standings</span>
+    <span class="text-muted small">Last updated: {{ now.strftime('%b %d %Y %H:%M UTC') }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle mb-0">
+      <thead class="table-secondary">
+        <tr>
+          <th class="text-center" style="width:50px;">Rank</th>
+          <th>Contestant</th>
+          <th class="text-center" title="Wild Card (1 pt)">WC</th>
+          <th class="text-center" title="Round 1 (1 pt)">R1</th>
+          <th class="text-center" title="Round 2 (2 pts)">R2</th>
+          <th class="text-center" title="Round 3 (3 pts)">R3</th>
+          <th class="text-center" title="Division Final (5 pts)">Div</th>
+          <th class="text-center" title="Semifinal (8 pts)">Semi</th>
+          <th class="text-center" title="Championship (13 pts)">Champ</th>
+          <th class="text-center fw-bold">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in scores %}
+          {% set rank = loop.index %}
+          <tr class="{% if rank == 1 %}table-warning{% elif rank == 2 %}table-secondary{% elif rank == 3 %}border-bronze{% endif %}">
+            <td class="text-center">
+              {% if rank == 1 %}
+                <span class="rank-1 fw-bold"><i class="bi bi-trophy-fill"></i> 1</span>
+              {% elif rank == 2 %}
+                <span class="rank-2 fw-bold"><i class="bi bi-trophy-fill"></i> 2</span>
+              {% elif rank == 3 %}
+                <span class="rank-3 fw-bold"><i class="bi bi-trophy-fill"></i> 3</span>
+              {% else %}
+                <span class="text-muted">{{ rank }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{{ url_for('brackets.detail', contestant_id=row.contestant.id) }}"
+                 class="text-decoration-none fw-semibold">
+                {{ row.contestant.name }}
+              </a>
+            </td>
+            {# WC #}
+            <td class="text-center small">
+              {% set rs = row.round_scores[0] %}
+              <span class="text-success fw-bold">{{ rs.earned }}</span>
+              {% if rs.possible %}<span class="text-muted">/{{ rs.possible }}</span>{% endif %}
+            </td>
+            {# R1 #}
+            <td class="text-center small">
+              {% set rs = row.round_scores[1] %}
+              <span class="text-success fw-bold">{{ rs.earned }}</span>
+              {% if rs.possible %}<span class="text-muted">/{{ rs.possible }}</span>{% endif %}
+            </td>
+            {# R2 #}
+            <td class="text-center small">
+              {% set rs = row.round_scores[2] %}
+              <span class="text-success fw-bold">{{ rs.earned }}</span>
+              {% if rs.possible %}<span class="text-muted">/{{ rs.possible }}</span>{% endif %}
+            </td>
+            {# R3 #}
+            <td class="text-center small">
+              {% set rs = row.round_scores[3] %}
+              <span class="text-success fw-bold">{{ rs.earned }}</span>
+              {% if rs.possible %}<span class="text-muted">/{{ rs.possible }}</span>{% endif %}
+            </td>
+            {# Div Final #}
+            <td class="text-center small">
+              {% set rs = row.round_scores[4] %}
+              <span class="text-success fw-bold">{{ rs.earned }}</span>
+              {% if rs.possible %}<span class="text-muted">/{{ rs.possible }}</span>{% endif %}
+            </td>
+            {# Semi #}
+            <td class="text-center small">
+              {% set rs = row.round_scores[5] %}
+              <span class="text-success fw-bold">{{ rs.earned }}</span>
+              {% if rs.possible %}<span class="text-muted">/{{ rs.possible }}</span>{% endif %}
+            </td>
+            {# Champ #}
+            <td class="text-center small">
+              {% set rs = row.round_scores[6] %}
+              <span class="text-success fw-bold">{{ rs.earned }}</span>
+              {% if rs.possible %}<span class="text-muted">/{{ rs.possible }}</span>{% endif %}
+            </td>
+            {# Total #}
+            <td class="text-center">
+              <span class="fw-bold fs-5
+                {% if rank == 1 %}rank-1{% elif rank == 2 %}rank-2{% elif rank == 3 %}rank-3{% endif %}">
+                {{ row.total }}
+              </span>
+              {% if row.possible %}
+                <br><span class="text-muted small">/ {{ row.possible }} possible</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-secondary">
+  <i class="bi bi-info-circle me-2"></i>
+  No contestants yet. <a href="{{ url_for('brackets.list_contestants') }}">Add some brackets</a> to get started.
+</div>
+{% endif %}
+{% endblock %}

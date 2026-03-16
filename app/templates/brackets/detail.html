@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}{{ contestant.name }} — MMM 2026{% endblock %}
+
+{% block content %}
+{% set all_divs = ['Wild Card'] + divisions + ['Cross'] %}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">
+      <i class="bi bi-person-fill text-info me-2"></i>{{ contestant.name }}
+    </h2>
+    <span class="text-muted small">Entered {{ contestant.created_at.strftime('%b %d, %Y') }}</span>
+  </div>
+  <div class="d-flex gap-3 align-items-center">
+    <div class="text-center">
+      <div class="fs-2 fw-bold text-success">{{ total_earned }}</div>
+      <div class="text-muted small">pts earned</div>
+    </div>
+    {% if total_possible %}
+    <div class="text-center">
+      <div class="fs-4 fw-bold text-muted">{{ total_possible }}</div>
+      <div class="text-muted small">pts possible</div>
+    </div>
+    {% endif %}
+    {% if not pdf_mode %}
+    <div class="d-flex flex-column gap-1">
+      <button class="btn btn-success btn-sm"
+              data-bs-toggle="modal" data-bs-target="#scanModal">
+        <i class="bi bi-camera-fill me-1"></i>Scan Bracket
+      </button>
+      <a href="{{ url_for('brackets.entry', contestant_id=contestant.id) }}"
+         class="btn btn-warning btn-sm">
+        <i class="bi bi-pencil-square me-1"></i>Edit Picks
+      </a>
+      <a href="{{ url_for('brackets.export_pdf', contestant_id=contestant.id) }}"
+         class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-file-pdf me-1"></i>Export PDF
+      </a>
+      <button class="btn btn-outline-danger btn-sm"
+              data-bs-toggle="modal" data-bs-target="#clearPicksModal">
+        <i class="bi bi-arrow-counterclockwise me-1"></i>Clear &amp; Rescan
+      </button>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# Legend #}
+<div class="d-flex gap-3 mb-3 flex-wrap small">
+  <span><span class="badge-pick pick-correct px-2 py-1 rounded">Correct</span></span>
+  <span><span class="badge-pick pick-wrong px-2 py-1 rounded">Wrong</span></span>
+  <span><span class="badge-pick pick-pending px-2 py-1 rounded">Pending</span></span>
+  <span><span class="badge-pick pick-uncertain px-2 py-1 rounded">Uncertain — verify</span></span>
+  <span><span class="badge-pick pick-none px-2 py-1 rounded">No Pick</span></span>
+</div>
+
+<ul class="nav nav-tabs mb-3" id="detailTabs" role="tablist">
+  {% for div in all_divs %}
+    {% if organized.get(div) %}
+    <li class="nav-item" role="presentation">
+      <button class="nav-link {% if loop.first %}active{% endif %} division-tab-{{ div | replace(' ', '-') | replace("'", '') | lower }}"
+              id="dtab-{{ loop.index }}"
+              data-bs-toggle="tab"
+              data-bs-target="#dpanel-{{ loop.index }}"
+              type="button" role="tab">
+        {{ div }}
+      </button>
+    </li>
+    {% endif %}
+  {% endfor %}
+</ul>
+
+<div class="tab-content">
+  {% set ti = namespace(value=0) %}
+  {% for div in all_divs %}
+    {% if organized.get(div) %}
+      {% set ti.value = ti.value + 1 %}
+      <div class="tab-pane fade {% if ti.value == 1 %}show active{% endif %}"
+           id="dpanel-{{ ti.value }}" role="tabpanel">
+
+        {% for rn, matchups in organized[div].items() | sort %}
+        <h6 class="text-muted fw-bold mt-3 mb-2 text-uppercase small">
+          {{ round_labels[rn] }}
+          <span class="badge bg-secondary ms-1">{{ round_points[rn] }} pt{{ 's' if round_points[rn] != 1 else '' }}</span>
+        </h6>
+        <div class="mb-3">
+          {% for m in matchups %}
+            {% set pick = picks_by_matchup.get(m.id) %}
+            {% set correct = pick.is_correct if pick else None %}
+            {% set uncertain = pick and pick.is_uncertain and correct is none %}
+            <div class="d-flex align-items-center gap-3 py-2 px-3 mb-1 rounded
+              {% if correct == True %}pick-correct
+              {% elif correct == False %}pick-wrong
+              {% elif uncertain %}pick-uncertain
+              {% elif pick and pick.picked_animal_id %}pick-pending
+              {% else %}pick-none{% endif %}">
+
+              {# Status icon #}
+              <div style="width:20px;" class="text-center">
+                {% if correct == True %}
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                {% elif correct == False %}
+                  <i class="bi bi-x-circle-fill text-danger"></i>
+                {% elif uncertain %}
+                  <i class="bi bi-question-circle-fill" style="color:#fd7e14;"></i>
+                {% elif pick and pick.picked_animal_id %}
+                  <i class="bi bi-hourglass-split text-muted"></i>
+                {% else %}
+                  <i class="bi bi-dash-circle text-warning"></i>
+                {% endif %}
+              </div>
+
+              {# Matchup label #}
+              <div class="flex-grow-1 small">
+                <span class="text-muted">{{ m.display_label() }}</span>
+              </div>
+
+              {# Contestant's pick #}
+              <div style="min-width:180px;">
+                {% if pick and pick.picked_animal %}
+                  <span class="fw-semibold
+                    {% if correct == True %}text-success
+                    {% elif correct == False %}text-danger
+                    {% else %}text-light{% endif %}">
+                    {{ pick.picked_animal.name }}
+                    <span class="badge bg-secondary">{{ pick.picked_animal.seed }}</span>
+                  </span>
+                {% else %}
+                  <span class="text-warning fst-italic small">No pick</span>
+                {% endif %}
+              </div>
+
+              {# Official result #}
+              <div style="min-width:160px;" class="small text-end">
+                {% if m.winner %}
+                  <span class="text-muted">Winner: </span>
+                  <span class="fw-semibold text-info">{{ m.winner.name }}</span>
+                {% else %}
+                  <span class="text-muted fst-italic">Result pending</span>
+                {% endif %}
+              </div>
+
+              {# Points #}
+              <div style="width:60px;" class="text-end fw-bold">
+                {% if correct == True %}
+                  <span class="text-success">+{{ m.points_value }}</span>
+                {% elif correct == False %}
+                  <span class="text-danger">0</span>
+                {% elif m.winner_id %}
+                  <span class="text-muted">0</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+
+      </div>
+    {% endif %}
+  {% endfor %}
+</div>
+
+{# Score summary #}
+<div class="card bg-dark border-secondary mt-4">
+  <div class="card-header fw-bold">Score Summary</div>
+  <div class="table-responsive">
+    <table class="table table-dark table-sm mb-0">
+      <thead class="table-secondary">
+        <tr>
+          <th>Round</th>
+          <th class="text-center">Pts/Win</th>
+          <th class="text-center">Earned</th>
+          <th class="text-center">Possible</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rn in range(7) %}
+          {% set all_matchups_in_round = [] %}
+          {% for div_data in organized.values() %}
+            {% if rn in div_data %}
+              {% for m in div_data[rn] %}
+                {% if all_matchups_in_round.append(m) %}{% endif %}
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+          {% if all_matchups_in_round %}
+            {% set r_earned = namespace(v=0) %}
+            {% set r_possible = namespace(v=0) %}
+            {% for m in all_matchups_in_round %}
+              {% set pick = picks_by_matchup.get(m.id) %}
+              {% if m.winner_id %}
+                {% set r_possible.v = r_possible.v + m.points_value %}
+                {% if pick and pick.picked_animal_id == m.winner_id %}
+                  {% set r_earned.v = r_earned.v + m.points_value %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+            <tr>
+              <td>{{ round_labels[rn] }}</td>
+              <td class="text-center text-muted">{{ round_points[rn] }}</td>
+              <td class="text-center text-success fw-bold">{{ r_earned.v }}</td>
+              <td class="text-center text-muted">{{ r_possible.v }}</td>
+            </tr>
+          {% endif %}
+        {% endfor %}
+        <tr class="table-secondary fw-bold">
+          <td>TOTAL</td>
+          <td></td>
+          <td class="text-center text-success">{{ total_earned }}</td>
+          <td class="text-center text-muted">{{ total_possible }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if not pdf_mode %}
+{# Clear Picks Modal #}
+<div class="modal fade" id="clearPicksModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content bg-dark border-secondary">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title">Clear All Picks?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        This will delete all picks for <strong>{{ contestant.name }}</strong> so you can start over with a fresh scan. The contestant stays in the system.
+      </div>
+      <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <form method="post"
+              action="{{ url_for('brackets.clear_picks', contestant_id=contestant.id) }}"
+              class="d-inline">
+          <button type="submit" class="btn btn-danger btn-sm">Clear All Picks</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Scan Modal #}
+<div class="modal fade" id="scanModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark border-secondary">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title">
+          <i class="bi bi-camera-fill text-success me-2"></i>
+          Scan Bracket: {{ contestant.name }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post"
+            action="{{ url_for('brackets.scan_bracket', contestant_id=contestant.id) }}"
+            enctype="multipart/form-data">
+        <div class="modal-body">
+          <p class="text-muted small mb-3">
+            Upload a photo or scan. Claude AI will read all the picks and save them.
+            Any existing picks for this contestant will be overwritten. Fix errors with Edit Picks afterward.
+          </p>
+          <div class="mb-3">
+            <label class="form-label">Bracket Image</label>
+            <input type="file" class="form-control bg-dark text-light border-secondary"
+                   name="image" accept="image/*" required />
+            <div class="form-text text-muted">JPG, PNG, or PDF scan. Clearer = more accurate.</div>
+          </div>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">
+            <i class="bi bi-cpu me-1"></i>Scan &amp; Save Picks
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

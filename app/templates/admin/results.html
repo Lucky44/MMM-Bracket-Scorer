@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Admin: Enter Results — MMM 2026{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="fw-bold mb-0">
+    <i class="bi bi-clipboard-check-fill text-info me-2"></i>Enter Official Results
+  </h2>
+  <span class="badge bg-secondary fs-6">
+    {{ total_matchup_count }} total matchups
+  </span>
+</div>
+
+{# Build tab list #}
+{% set tab_divs = divisions + ['Cross'] %}
+
+<ul class="nav nav-tabs mb-3" id="divTabs" role="tablist">
+  {% for div in tab_divs %}
+    {% if organized.get(div) %}
+    <li class="nav-item" role="presentation">
+      <button class="nav-link {% if loop.first %}active{% endif %} division-tab-{{ div | replace(' ', '-') | replace("'", '') | lower }}"
+              id="tab-{{ loop.index }}"
+              data-bs-toggle="tab"
+              data-bs-target="#panel-{{ loop.index }}"
+              type="button" role="tab">
+        {{ div }}
+      </button>
+    </li>
+    {% endif %}
+  {% endfor %}
+</ul>
+
+<div class="tab-content">
+  {% set tab_index = namespace(value=0) %}
+  {% for div in tab_divs %}
+    {% if organized.get(div) %}
+      {% set tab_index.value = tab_index.value + 1 %}
+      <div class="tab-pane fade {% if tab_index.value == 1 %}show active{% endif %}"
+           id="panel-{{ tab_index.value }}" role="tabpanel">
+
+        <div class="accordion" id="accordion-{{ tab_index.value }}">
+          {% for rn, matchups in organized[div].items() | sort %}
+          <div class="accordion-item bg-dark border-secondary">
+            <h2 class="accordion-header">
+              <button class="accordion-button {% if rn != matchups[0].round_num %}collapsed{% endif %} bg-dark text-light"
+                      type="button"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#collapse-{{ tab_index.value }}-{{ rn }}">
+                <span class="fw-bold me-2">{{ round_labels[rn] }}</span>
+                <span class="badge bg-secondary ms-2">{{ round_points[rn] }} pt{{ 's' if round_points[rn] != 1 else '' }} per win</span>
+                <span class="badge bg-success ms-2">
+                  {{ matchups | selectattr('winner_id') | list | length }} / {{ matchups | length }} set
+                </span>
+              </button>
+            </h2>
+            <div id="collapse-{{ tab_index.value }}-{{ rn }}"
+                 class="accordion-collapse collapse show">
+              <div class="accordion-body p-0">
+                <table class="table table-dark table-hover mb-0">
+                  <thead class="table-secondary">
+                    <tr>
+                      <th style="width:30px;">#</th>
+                      <th>Matchup</th>
+                      <th style="width:300px;">Winner</th>
+                      <th style="width:80px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for m in matchups %}
+                    <tr id="matchup-{{ m.id }}">
+                      <td class="text-muted small">{{ m.slot_num }}</td>
+                      <td>
+                        {% if m.winner_id %}
+                          <i class="bi bi-check-circle-fill text-success me-1"></i>
+                        {% else %}
+                          <i class="bi bi-circle text-muted me-1"></i>
+                        {% endif %}
+                        {% if m.animal1 and m.animal2 %}
+                          <span class="{% if m.winner_id == m.animal1_id %}text-success fw-bold{% endif %}">
+                            {{ m.animal1.name }}
+                            <span class="badge bg-secondary">{{ m.animal1.seed }}</span>
+                          </span>
+                          <span class="text-muted mx-2">vs</span>
+                          <span class="{% if m.winner_id == m.animal2_id %}text-success fw-bold{% endif %}">
+                            {{ m.animal2.name }}
+                            <span class="badge bg-secondary">{{ m.animal2.seed }}</span>
+                          </span>
+                        {% elif m.animal1 %}
+                          {{ m.animal1.name }}
+                          <span class="badge bg-secondary">{{ m.animal1.seed }}</span>
+                          <span class="text-muted ms-2">vs TBD (eligible: {{ m.get_eligible_animals() | map(attribute='name') | join(', ') }})</span>
+                        {% else %}
+                          <span class="text-muted">TBD — eligible: {{ m.get_eligible_animals() | map(attribute='name') | join(', ') }}</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        <form method="post" action="{{ url_for('admin.save_result') }}" class="d-flex gap-2">
+                          <input type="hidden" name="matchup_id" value="{{ m.id }}" />
+                          <select name="winner_id" class="form-select form-select-sm bg-dark text-light border-secondary">
+                            <option value="0" {% if not m.winner_id %}selected{% endif %}>— No winner set —</option>
+                            {% for a in m.get_eligible_animals() %}
+                            <option value="{{ a.id }}" {% if m.winner_id == a.id %}selected{% endif %}>
+                              {{ a.name }} (seed {{ a.seed }})
+                            </option>
+                            {% endfor %}
+                          </select>
+                      </td>
+                      <td>
+                          <button type="submit" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-save"></i> Save
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+      </div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}
